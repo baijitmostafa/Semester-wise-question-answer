@@ -1,177 +1,197 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>All Semester Question Answer PDF Website</title>
-
-<style>
-body {font-family: Arial; margin:0; background:#eef2f7}
-header {background:#1e3a5f; color:white; padding:20px; text-align:center}
-nav {background:#2c5282; text-align:center; padding:10px}
-nav a {color:white; margin:10px; text-decoration:none; font-weight:bold}
-.container {padding:20px}
-.card {background:white; padding:20px; margin:15px 0; border-radius:12px; box-shadow:0 4px 10px rgba(0,0,0,0.1)}
-button {padding:10px; background:#2b6cb0; color:white; border:none; border-radius:6px; cursor:pointer}
-button:hover {background:#2c5282}
-input, select {padding:10px; margin:5px 0; width:100%}
-h2 {margin-top:0}
-</style>
+  <title>PDF Notes Sharing</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    body{
+      font-family: Arial, sans-serif;
+      margin:0;
+      background: linear-gradient(120deg,#89f7fe,#66a6ff);
+    }
+    header{
+      background:#222;
+      color:white;
+      padding:15px;
+      text-align:center;
+      font-size:22px;
+    }
+    .container{
+      width:90%;
+      max-width:900px;
+      margin:20px auto;
+      background:white;
+      padding:20px;
+      border-radius:10px;
+      box-shadow:0 0 10px gray;
+    }
+    input, select{
+      padding:8px;
+      margin:5px 0;
+      width:100%;
+    }
+    button{
+      padding:8px 15px;
+      background:#28a745;
+      color:white;
+      border:none;
+      border-radius:5px;
+      cursor:pointer;
+      margin-top:5px;
+    }
+    .pdf-item{
+      border-bottom:1px solid #ccc;
+      padding:10px 0;
+    }
+    .hidden{ display:none; }
+    .top-bar{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+    }
+  </style>
 </head>
-
 <body>
 
-<header>
-  <b><h1>📚 All Semester Important Question Answer PDF</h1></b>
-  <h2>Contact me at: <a href="mailto:bagidmostafa@gmail.com">bagidmostafa@gmail</a></h2>
-</header>
+<header>PDF Notes Sharing Website</header>
 
-<nav>
-  <a href="#home">Home</a>
-  <a href="#notes">Notes</a>
-  <a href="#upload">Upload</a>
-</nav>
+<div class="container">
 
-<!-- HOME -->
-<div class="container" id="home">
-  <div class="card">
-    <h2>About Website</h2>
-    <i><p>This website provides semester-wise and subject-wise college question papers and answers in PDF format.</p></i>
+  <!-- Login Section -->
+  <div id="loginSection">
+    <h3>Admin Login</h3>
+    <input type="email(bagidmostafa@gmail.com)" id="email" placeholder="Email">
+    <input type="password" id="password" placeholder="Password">
+    <button onclick="login(Bagid3@2026)">Login</button>
   </div>
 
-  <div class="card">
-    <h2>📚 Available Semesters</h2>
-    <ul>
-      <li>1st Semester</li>
-      <li>2nd Semester</li>
-      <li>3rd Semester</li>
-      <li>4th Semester</li>
-      <li>5th Semester</li>
-      <li>6th Semester</li>
-    </ul>
+  <!-- Upload Section (Admin only) -->
+  <div id="uploadSection" class="hidden">
+    <div class="top-bar">
+      <h3>Upload PDF</h3>
+      <button onclick="logout()" style="background:red;">Logout</button>
+    </div>
+    <input type="file" id="pdfFile" accept="application/pdf">
+    <select id="subject">
+      <option value="Environmental Studies">Environmental Studies</option>
+      <option value="English">English</option>
+      <option value="ICT">ICT</option>
+      <option value="Other">Other</option>
+    </select>
+    <button onclick="uploadPDF()">Upload PDF</button>
   </div>
+
+  <hr>
+
+  <!-- Search -->
+  <input type="text" id="search" placeholder="Search by name..." onkeyup="filterPDFs()">
+
+  <!-- PDF List -->
+  <h3>Available PDFs</h3>
+  <div id="pdfList"></div>
+
 </div>
 
-<!-- NOTES -->
-<div class="container" id="notes">
-  <h2>📥 Download Notes</h2>
+<!-- Firebase v10 Modular SDK -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+  import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+  import { getFirestore, collection, addDoc, getDocs } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+  import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-storage.js";
 
-  <input type="text" id="search" placeholder="Search subject, semester or title" onkeyup="searchNotes()">
+  // 🔥 Paste your Firebase config here
+  const firebaseConfig = {
+    apiKey: "PASTE",
+    authDomain: "PASTE",
+    projectId: "PASTE",
+    storageBucket: "PASTE",
+    messagingSenderId: "PASTE",
+    appId: "PASTE"
+  };
 
-  <select id="semesterFilter" onchange="filterAll()">
-    <option value="all">All Semesters</option>
-    <option value="1st">1st Semester</option>
-    <option value="2nd">2nd Semester</option>
-    <option value="3rd">3rd Semester</option>
-    <option value="4th">4th Semester</option>
-    <option value="5th">5th Semester</option>
-    <option value="6th">6th Semester</option>
-  </select>
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+  const storage = getStorage(app);
 
-  <select id="categoryFilter" onchange="filterAll()">
-    <option value="all">All Subjects</option>
-    <option value="History">History</option>
-    <option value="Economics">Economics</option>
-    <option value="AEC">AEC</option>
-    <option value="MDC">MDC</option>
-    <option value="SEC">SEC</option>
-  </select>
+  const loginSection = document.getElementById('loginSection');
+  const uploadSection = document.getElementById('uploadSection');
+  const pdfList = document.getElementById('pdfList');
 
-  <div id="notesList"></div>
-</div>
-
-<!-- UPLOAD -->
-<div class="container" id="upload">
-  <h2>📤 Upload Question Answer PDF</h2>
-
-  <input type="file" id="fileInput" accept="application/pdf">
-  <input type="text" id="title" placeholder="Enter Title (e.g. BA 3rd Sem History 2023)">
-
-  <select id="semester">
-    <option>1st</option>
-    <option>2nd</option>
-    <option>3rd</option>
-    <option>4th</option>
-    <option>5th</option>
-    <option>6th</option>
-  </select>
-
-  <select id="category">
-    <option>History</option>
-    <option>Economics</option>
-    <option>AEC</option>
-    <option>MDC</option>
-    <option>VAC</option>
-	<option>SEC</option>
-	
-  </select>
-
-  <button onclick="uploadFile()">Upload</button>
-</div>
-
-<script>
-let notes = [];
-
-function uploadFile() {
-  const file = document.getElementById('fileInput').files[0];
-  const title = document.getElementById('title').value;
-  const category = document.getElementById('category').value;
-  const semester = document.getElementById('semester').value;
-
-  if (!file || !title) {
-    alert("Please fill all fields");
-    return;
-  }
-
-  const url = URL.createObjectURL(file);
-  notes.push({title, url, category, semester});
-
-  displayNotes();
-}
-
-function displayNotes(filtered = notes) {
-  const list = document.getElementById('notesList');
-  list.innerHTML = '';
-
-  filtered.forEach(n => {
-    list.innerHTML += `
-      <div class="card">
-        <h3>${n.title}</h3>
-        <p>Semester: ${n.semester} | Subject: ${n.category}</p>
-        <a href="${n.url}" download>
-          <button>Download PDF</button>
-        </a>
-      </div>
-    `;
+  // Auth state
+  onAuthStateChanged(auth, (user)=>{
+    if(user){
+      loginSection.classList.add('hidden');
+      uploadSection.classList.remove('hidden');
+    } else {
+      loginSection.classList.remove('hidden');
+      uploadSection.classList.add('hidden');
+    }
   });
-}
 
-function searchNotes() {
-  const value = document.getElementById('search').value.toLowerCase();
-  const filtered = notes.filter(n =>
-    n.title.toLowerCase().includes(value) ||
-    n.category.toLowerCase().includes(value) ||
-    n.semester.toLowerCase().includes(value)
-  );
-  displayNotes(filtered);
-}
-
-function filterAll() {
-  const sem = document.getElementById('semesterFilter').value;
-  const cat = document.getElementById('categoryFilter').value;
-
-  let filtered = notes;
-
-  if (sem !== 'all') {
-    filtered = filtered.filter(n => n.semester === sem);
+  // Login
+  window.login = function(){
+    const email = document.getElementById('email').value;
+    const pass = document.getElementById('password').value;
+    signInWithEmailAndPassword(auth, email, pass)
+      .catch(err=>alert(err.message));
   }
 
-  if (cat !== 'all') {
-    filtered = filtered.filter(n => n.category === cat);
+  // Logout
+  window.logout = function(){
+    signOut(auth);
   }
 
-  displayNotes(filtered);
-}
+  // Upload PDF
+  window.uploadPDF = async function(){
+    const file = document.getElementById('pdfFile').files[0];
+    const subject = document.getElementById('subject').value;
+
+    if(!file){ alert("Select PDF"); return; }
+
+    const storageRef = ref(storage, 'pdfs/' + file.name);
+    await uploadBytes(storageRef, file);
+    const url = await getDownloadURL(storageRef);
+
+    await addDoc(collection(db,"pdfs"),{
+      name:file.name,
+      url:url,
+      subject:subject
+    });
+
+    alert("Upload Successful!");
+    loadPDFs();
+  }
+
+  // Load PDFs
+  async function loadPDFs(){
+    pdfList.innerHTML="";
+    const querySnapshot = await getDocs(collection(db,"pdfs"));
+    querySnapshot.forEach(doc=>{
+      const data = doc.data();
+      pdfList.innerHTML += `
+        <div class="pdf-item">
+          <b>${data.name}</b><br>
+          Subject: ${data.subject}<br>
+          <a href="${data.url}" download>
+            <button>Download</button>
+          </a>
+        </div>
+      `;
+    });
+  }
+
+  // Search filter
+  window.filterPDFs = function(){
+    const input = document.getElementById('search').value.toLowerCase();
+    const items = document.getElementsByClassName('pdf-item');
+    for(let i=0;i<items.length;i++){
+      const text = items[i].innerText.toLowerCase();
+      items[i].style.display = text.includes(input) ? "" : "none";
+    }
+  }
+
+  loadPDFs();
 </script>
 
 </body>
